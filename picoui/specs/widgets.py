@@ -250,13 +250,28 @@ _DIALOG_FUNCS = {
 
 def wayland_safe_file_dialog_options():
     """
-    Prefer Qt's non-native file dialog on Wayland.
+    Prefer Qt's non-native file dialog where native GTK/portal dialogs misbehave.
 
-    Native (e.g. portal/GTK) dialogs can trigger GLib GFileInfo icons warnings and
-    xdg-shell protocol error with some compositors, including when opened from
-    a menu popup.
+    Native dialogs often emit GLib ``GFileInfo created without standard::icon``
+    spam (and on Wayland can hit xdg-shell protocol errors when opened from a
+    menu). On Linux we default to Qt's built-in dialog; set
+    ``PICOUI_NATIVE_FILE_DIALOG=1`` (or ``ELMO_NATIVE_FILE_DIALOG=1``) to keep
+    the system dialog.
     """
     try:
+        force_native = os.environ.get(
+            "PICOUI_NATIVE_FILE_DIALOG",
+            os.environ.get("ELMO_NATIVE_FILE_DIALOG", ""),
+        ).strip().lower()
+        if force_native in ("1", "true", "yes", "on"):
+            return None
+
+        import sys
+
+        # Linux GTK/portal native dialogs spam GLib GFileInfo icon CRITICALs;
+        # Wayland also risks xdg-shell errors when dialogs open from menus.
+        if sys.platform.startswith("linux"):
+            return QFileDialog.Option.DontUseNativeDialog
         if os.environ.get("WAYLAND_DISPLAY"):
             return QFileDialog.Option.DontUseNativeDialog
         if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
