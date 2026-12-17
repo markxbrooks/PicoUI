@@ -10,6 +10,8 @@ from PySide6.QtWidgets import QVBoxLayout
 @dataclass
 class Dimensions:
     """Dimensions of the UI (width, height, and radius, radius, point_size"""
+    X: int = None
+    Y: int = None
     width: int = 100
     height: int = 100
     min_height: int = 100
@@ -28,6 +30,13 @@ class Dimensions:
     @property
     def size(self) -> tuple[int, int]:
         return self.width, self.height
+
+    @property
+    def geometry(self) -> tuple[int, int, int, int]:
+        if not self.X or self.Y:
+            raise AttributeError("X or Y are not defined")
+        return self.width, self.height, self.X, self.Y
+
 
     @property
     def margins(self):
