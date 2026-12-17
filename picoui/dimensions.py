@@ -33,9 +33,15 @@ class Dimensions:
 
     @property
     def geometry(self) -> tuple[int, int, int, int]:
-        if not self.X or self.Y:
+        """
+        The window geometry, in the order ``setGeometry`` takes it.
+
+        :return: tuple[int, int, int, int] x, y, width and height
+        :raises AttributeError: When no position has been set.
+        """
+        if self.X is None or self.Y is None:
             raise AttributeError("X or Y are not defined")
-        return self.width, self.height, self.X, self.Y
+        return self.X, self.Y, self.width, self.height
 
 
     @property
