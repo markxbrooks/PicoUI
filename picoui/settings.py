@@ -6,7 +6,7 @@ used in the application.
 It includes a set of classes that contain standardised constants and values
 to ensure consistent handling of these elements across the program.
 
-COPY This file to your project and edit it to your needs e.g. jdxi_editor below
+COPY This file to your project and edit it to your needs e.g. elmo below
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import logging
 from typing import ClassVar
 
 from decologr import Decologr as log
-from jdxi_editor.project import __program__, __project__
+from elmo.project import __program__, __project__
 from PySide6.QtCore import QSettings
 
 
