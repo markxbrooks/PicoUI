@@ -5,7 +5,9 @@ It is held as a module-level constant and passed as a default argument -
 inside frozen dataclasses. These fix the properties that make that safe.
 """
 
+import ast
 import dataclasses
+from pathlib import Path
 
 import pytest
 
@@ -56,3 +58,39 @@ def test_an_offset_is_hashable_so_its_holders_stay_hashable() -> None:
         offset: PuPixelOffset
 
     assert hash(Holder(PuPixelOffset(x=1.0, y=2.0))) is not None
+
+
+def test_the_package_defines_exactly_one_pixel_offset_and_it_is_frozen() -> None:
+    """A second definition would be importable and would not be frozen.
+
+    ``picoui/native/position.py`` held a byte-identical copy of this class,
+    declared ``@dataclass`` rather than ``@dataclass(frozen=True)``, which
+    nothing imported. An unfrozen copy is not a dead file: anything reaching
+    for it gets a mutable value, and one used as a module-level constant and
+    a default argument is shared process-wide - the hazard freezing this class
+    was meant to remove.
+
+    Read from source rather than by importing the package, so a module that
+    needs Qt at import time cannot turn this into a false pass.
+    """
+    root = Path(__file__).resolve().parent.parent
+    found: list[tuple[Path, bool]] = []
+    for path in root.rglob("*.py"):
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef) or node.name != "PuPixelOffset":
+                continue
+            frozen = any(
+                isinstance(decorator, ast.Call)
+                and any(
+                    keyword.arg == "frozen"
+                    and isinstance(keyword.value, ast.Constant)
+                    and keyword.value.value is True
+                    for keyword in decorator.keywords
+                )
+                for decorator in node.decorator_list
+            )
+            found.append((path.relative_to(root), frozen))
+
+    assert len(found) == 1, f"expected one definition, found {found}"
+    assert found[0][1], f"{found[0][0]} defines PuPixelOffset without frozen=True"
